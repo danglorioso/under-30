@@ -3,11 +3,11 @@
 **Under 30** is a Microsoft Visual Studio Code extension that enhances your 
 coding workflow by displaying the number of selected lines in the status bar 
 and detecting functions that exceed a specified number of lines. By default, 
-this limit is set to 30 lines but may be modified using the extension's 
-commands. It also identifies formatting errors, such as unclosed or unmatched 
-braces, to ensure your code remains clean and adheres to stylistic guidelines.
+this limit is set to 30 lines but may be changed for all languages or for each one. 
+It also identifies unclosed or unmatched braces, to help your code remain clean and 
+adhere to stylistic guidelines.
 
-This extension was originially developed to comply with the Tufts University CS Department's
+This extension was originally developed to comply with the Tufts University CS Department's
 stylistic policy of writing functions no longer than 30 lines.
 
 ## Features
@@ -16,16 +16,21 @@ stylistic policy of writing functions no longer than 30 lines.
 to efficiently and comprehensively evaluate the functional formatting of your program.
 
 - **Real-Time Updates**: The number of selected lines is dynamically displayed in 
-the status bar whenever text is selected, regardless of the coding language or 
+the status bar whenever more than one line is selected, regardless of the coding language or 
 document type.
+- **Warnings as You Type**: Functions that are too long are marked in the editor and
+listed in the Problems panel.
 - **Accurate Function Detection**: Functions, methods and constructors are found
 using the same language information that powers VS Code's Outline view, so
 languages without curly braces, such as Python, are supported. See
 [Supported Languages](#supported-languages).
 - **Customizable Function Length Limit**: Users can set their own function length 
-limit through a command, allowing flexibility for different coding standards or preferences.
+limit, for all languages or for a single one, and choose whether blank lines, comments 
+and docstrings count.
 - **Lightweight and Efficient**: Designed to have minimal impact on the performance
 of VS Code.
+
+Some screenshots below are from an earlier version, so the wording of messages may differ.
 
 ### Line Selection Display
 - At its most basic level, select a range of lines in the editor to see the 
@@ -47,7 +52,7 @@ Problems panel, and these warnings update as you edit. Use the setting
 20,000 lines are only checked when you run the command below.
 
 ### Function Length Check
-- The extension scans all functions in the current active editor and raise 
+- The extension scans all functions in the current active editor and raises 
 warnings if any function exceeds the specified line limit (default is 30 lines).
 - Click the status bar item in the lower right corner to initiate the scan 
 after selecting a range of lines.
@@ -71,14 +76,15 @@ warning includes the name, length, and start and end line numbers of the offendi
 functions, and a button to go to them.
 
 - A function's length is the number of lines in its body. Blank lines, comments and
-docstrings count by default, but [settings](#extension-settings) can leave them out. The signature and the lines containing the outer braces (or a
-closing `end`) are not counted. A nested function is checked separately and also 
-counts toward the function that contains it.
+docstrings count by default, but [settings](#extension-settings) can leave them out. 
+The signature and the lines containing the outer braces (or a closing `end`) are not 
+counted. A nested function is checked separately and also counts toward the function 
+that contains it.
 
 ### Set Function Length Limit
 - Dynamically set the function length limit by running the command 
 "Set Function Length Limit" from the Command Palette. Any positive integer may be inputted.
-If the workspace has its own limit in its settings, that limit takes priority.
+A limit set for the workspace or for a specific language takes priority over this one.
 
   ![Set the function length limit dynamically from the Command Palette.](https://raw.githubusercontent.com/danglorioso/under-30/main/images/set-limit.gif)
 
@@ -112,8 +118,7 @@ Requires VS Code version 1.73.0 or greater.
 
 **Under 30** extension provides the following settings to allow customization:
 
-- **Function Length Limit**: Users can set the maximum number of lines allowed for functions. The default limit is 30 lines. This can be customized by using the command `Set Function Length Limit` or through the VS Code settings.
-
+- **Function Length Limit** (`under30.functionLengthLimit`): the maximum number of lines allowed in a function. The default is 30.
 - **Editor Warnings** (`under30.editorWarnings`): `warning` (default), `information` or `off`.
 - **Count Blank Lines** (`under30.countBlankLines`): on by default.
 - **Count Comments** (`under30.countComments`): on by default. When off, lines containing only a comment are not counted. Recognizes comments written with `//`, `/* */`, `#` or `--` in common languages.
@@ -142,35 +147,14 @@ Alternatively, you can set the function length limit through the settings:
 
 ## Known Issues
 
-No known issues at this time. To report a problem, please open an issue on the GitHub repository. 
+- The number of lines selected in the terminal cannot be shown live in the status bar, 
+because VS Code does not make the terminal selection available to extensions.
+- Without a language extension installed, functions written in unusual styles may be missed.
+- Long callbacks, such as those passed to `describe(...)` in JavaScript tests, are 
+treated as functions and may be flagged.
+
+To report a problem, please [open an issue](https://github.com/danglorioso/under-30/issues) on the GitHub repository.
 
 ## Release Notes
 
-### [1.2.0] - 2026-12-30
-
-Added support for Python and other languages without curly braces, and fixed false
-warnings for classes, structs, and braces in strings or comments. Also added warnings 
-as you type, limits for individual languages, and options for which lines count. See the 
-[change log](CHANGELOG.md) for details.
-
-### [1.1.1] - 2025-01-13
-
-Updated documentation for clarity.
-
-### [1.1.0] - 2024-07-29
-
-#### Added
-- New command `under30.setFunctionLengthLimit` to allow users to dynamically change the function length limit.
-- Updated extension to check function lengths based on the user-defined limit.
-
-### [1.0.3] - 2024-06-05
-
-Updated documentation and corrections for under-30 VS Code Extension.
-
-### [1.0.2] - 2024-06-06
-
-Updated documentation and corrections for under-30 VS Code Extension.
-
-### [1.0.0] - 2024-06-05
-
-Initial release of under-30 VS Code Extension.
+See the [change log](CHANGELOG.md) for what changed in each version.

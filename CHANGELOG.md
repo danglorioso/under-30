@@ -15,6 +15,8 @@ All notable changes to the "under30" extension:
 
 ## Changed
 - Checking a file shows one notification for all long functions, with a button to go to them.
+- The extension starts with VS Code, so the selected line count works in any file right away.
+- Updated the README to cover the new features, supported languages and known issues.
 
 ## Fixed
 - Classes, structs and other blocks are no longer reported as functions.
@@ -22,7 +24,7 @@ All notable changes to the "under30" extension:
 - Files that cannot be checked are no longer reported as having no long functions.
 - Selected line count with multiple selections, or when a selection ends at the start of a line.
 - The function length limit accepts only positive whole numbers, and its prompt shows the current limit.
-- A message now explains when workspace settings override the limit.
+- A message now explains when a workspace or language setting overrides the limit.
 
 ### [1.1.1] - 2025-01-13
 
