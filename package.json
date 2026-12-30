@@ -40,6 +40,10 @@
                 "title": "Set Function Length Limit..."
             },
             {
+                "command": "under30.setLanguageFunctionLengthLimit",
+                "title": "Set Function Length Limit for This Language..."
+            },
+            {
                 "command": "under30.countTerminalLines",
                 "title": "Count Lines Selected in Terminal"
             }
@@ -59,7 +63,37 @@
                     "type": "integer",
                     "minimum": 1,
                     "default": 30,
+                    "scope": "language-overridable",
                     "description": "The maximum number of lines a function body can have before a warning is issued."
+                },
+                "under30.editorWarnings": {
+                    "type": "string",
+                    "enum": [
+                        "warning",
+                        "information",
+                        "off"
+                    ],
+                    "default": "warning",
+                    "scope": "language-overridable",
+                    "description": "How functions that exceed the limit are marked in the editor and Problems panel as you type."
+                },
+                "under30.countBlankLines": {
+                    "type": "boolean",
+                    "default": true,
+                    "scope": "language-overridable",
+                    "description": "Count blank lines toward function length."
+                },
+                "under30.countComments": {
+                    "type": "boolean",
+                    "default": true,
+                    "scope": "language-overridable",
+                    "description": "Count lines containing only comments toward function length."
+                },
+                "under30.countDocstrings": {
+                    "type": "boolean",
+                    "default": true,
+                    "scope": "language-overridable",
+                    "description": "Count Python docstrings toward function length."
                 }
             }
         }
@@ -76,10 +110,11 @@
         "test": "npm run compile && node --test test/*.test.js"
     },
     "devDependencies": {
+        "@types/node": "^16.18.126",
         "@types/vscode": "^1.73.0",
         "@typescript-eslint/eslint-plugin": "^6.7.0",
         "@typescript-eslint/parser": "^6.7.0",
         "eslint": "^8.26.0",
         "typescript": "^5.4.2"
     }
-  }
+}

@@ -40,6 +40,12 @@ extensions follow the terminal selection live, so this count is on demand.
 - The command briefly uses the clipboard and then restores its text. Other clipboard 
 contents, such as a copied image, are not restored.
 
+### Warnings as You Type
+- Functions that exceed the limit are underlined in the editor and listed in the 
+Problems panel, and these warnings update as you edit. Use the setting 
+`under30.editorWarnings` to make them less prominent or turn them off. Files over
+20,000 lines are only checked when you run the command below.
+
 ### Function Length Check
 - The extension scans all functions in the current active editor and raise 
 warnings if any function exceeds the specified line limit (default is 30 lines).
@@ -61,10 +67,11 @@ This File" from the Command Palette to start the scan.
 
 - Success or warning notifications are displayed in the lower right corner 
 and in the Notifications window. If functions exceed the specified line limit, the 
-warning includes the start and end line numbers of each offending function.
+warning includes the name, length, and start and end line numbers of the offending 
+functions, and a button to go to them.
 
-- A function's length is the number of lines in its body, including blank lines
-and comments. The signature and the lines containing the outer braces (or a
+- A function's length is the number of lines in its body. Blank lines, comments and
+docstrings count by default, but [settings](#extension-settings) can leave them out. The signature and the lines containing the outer braces (or a
 closing `end`) are not counted. A nested function is checked separately and also 
 counts toward the function that contains it.
 
@@ -74,6 +81,9 @@ counts toward the function that contains it.
 If the workspace has its own limit in its settings, that limit takes priority.
 
   ![Set the function length limit dynamically from the Command Palette.](https://raw.githubusercontent.com/danglorioso/under-30/main/images/set-limit.gif)
+
+- To use a different limit for one language, open a file in that language and run 
+"Set Function Length Limit for This Language".
 
 ### Error Checking for Unclosed Functions
 - In the languages with built-in detection that use curly braces (listed below), 
@@ -104,6 +114,20 @@ Requires VS Code version 1.73.0 or greater.
 
 - **Function Length Limit**: Users can set the maximum number of lines allowed for functions. The default limit is 30 lines. This can be customized by using the command `Set Function Length Limit` or through the VS Code settings.
 
+- **Editor Warnings** (`under30.editorWarnings`): `warning` (default), `information` or `off`.
+- **Count Blank Lines** (`under30.countBlankLines`): on by default.
+- **Count Comments** (`under30.countComments`): on by default. When off, lines containing only a comment are not counted. Recognizes comments written with `//`, `/* */`, `#` or `--` in common languages.
+- **Count Docstrings** (`under30.countDocstrings`): on by default. Applies to Python.
+
+Every setting can also be set for a single language in `settings.json`:
+
+```json
+"[python]": {
+    "under30.functionLengthLimit": 50,
+    "under30.countDocstrings": false
+}
+```
+
 To set the function length limit via the command palette:
 
 1. Open the command palette (`Ctrl+Shift+P` or `Cmd+Shift+P`).
@@ -125,7 +149,8 @@ No known issues at this time. To report a problem, please open an issue on the G
 ### [1.2.0] - 2026-12-30
 
 Added support for Python and other languages without curly braces, and fixed false
-warnings for classes, structs, and braces in strings or comments. See the 
+warnings for classes, structs, and braces in strings or comments. Also added warnings 
+as you type, limits for individual languages, and options for which lines count. See the 
 [change log](CHANGELOG.md) for details.
 
 ### [1.1.1] - 2025-01-13

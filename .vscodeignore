@@ -2,6 +2,8 @@
 .vscode-test/**
 src/**
 test/**
+images/**
+**/.DS_Store
 .gitignore
 .yarnrc
 vsc-extension-quickstart.md

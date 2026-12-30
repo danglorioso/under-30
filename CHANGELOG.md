@@ -2,17 +2,19 @@
 
 All notable changes to the "under30" extension:
 
-### [Unreleased]
-
-## Added
-- New command `under30.countTerminalLines` to count the lines selected in the integrated terminal.
-
 ### [1.2.0] - 2026-12-30
 
 ## Added
 - Function detection based on language symbols, which supports Python and other languages without curly braces.
 - Built-in detection for common languages when no language extension is installed.
-- Function names and body lengths in warnings.
+- Editor and Problems panel warnings that update as you type (`under30.editorWarnings`).
+- Function length limits for individual languages, and the command `under30.setLanguageFunctionLengthLimit` to set them.
+- Settings to leave blank lines, comments and Python docstrings out of function length.
+- New command `under30.countTerminalLines` to count the lines selected in the integrated terminal.
+- Function names and lengths in warnings.
+
+## Changed
+- Checking a file shows one notification for all long functions, with a button to go to them.
 
 ## Fixed
 - Classes, structs and other blocks are no longer reported as functions.

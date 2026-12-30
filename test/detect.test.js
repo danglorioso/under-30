@@ -3,8 +3,10 @@ const assert = require('node:assert');
 const d = require('../out/detect.js');
 
 const body = (n, line = '  x();') => Array(n).fill(line).join('\n');
+const all = { blankLines: true, comments: true, docstrings: true };
 const scan = (text, language) =>
-	d.detectFromText(text, language).map(f => `${f.name}:${f.startLine + 1}-${f.endLine + 1}:${f.bodyLines}`);
+	d.detectFromText(text, language).map(f => `${f.name}:${f.startLine + 1}-${f.endLine + 1}:${
+		d.countBodyLines(f, d.classifyLines(text, language), all)}`);
 
 test('python functions, nesting, multi-line headers and strings', () => {
 	assert.deepStrictEqual(scan(`def f(\n    a: int = 1,\n) -> int:\n${body(50, '    x()')}\n\nd = {\n  1: 2,\n}\n`, 'python'),
@@ -67,8 +69,9 @@ test('unsupported languages are not reported as having no functions', () => {
 test('body length of a known range', () => {
 	const count = (text, language) => {
 		const lines = d.maskSource(text, language).split('\n');
-		return d.countBodyLines(lines, language, { line: 0, character: 0 },
+		const range = d.findBody(lines, language, { line: 0, character: 0 },
 			{ line: lines.length - 1, character: lines[lines.length - 1].length });
+		return d.countBodyLines(range, d.classifyLines(text, language), all);
 	};
 	assert.strictEqual(count(`int f(int a,\n      int b)\n{\n${body(30)}\n}`, 'c'), 30);
 	assert.strictEqual(count(`f({ a }): { b: 1 } {\n${body(30)}\n}`, 'typescript'), 30);
@@ -87,6 +90,23 @@ test('variables and properties that hold functions', () => {
 		assert.ok(!js(no), no);
 	}
 	assert.ok(d.declaresFunction('@property\ndef f(self):\n  pass', 'python'));
+});
+
+test('line kinds and counting options', () => {
+	assert.deepStrictEqual(d.classifyLines('/* a\n\n b */\nx; // c\n\n// d\n"/*";\n#if 1', 'c'),
+		['comment', 'comment', 'comment', 'code', 'blank', 'comment', 'code', 'code']);
+	assert.deepStrictEqual(d.classifyLines('x = `a\n\n// b`;', 'javascript'), ['code', 'code', 'code']);
+	assert.deepStrictEqual(d.classifyLines('# a\nx $# b\n\'# c\'', 'shellscript'), ['comment', 'code', 'code']);
+	assert.deepStrictEqual(d.classifyLines('--[[ a\nb ]]\nx -- c\n-- d', 'lua'), ['comment', 'comment', 'code', 'comment']);
+
+	const python = 'def f():\n    # c\n    r"""doc\n\n    more\n    """\n\n    s = """a\n\n"""\n    return s\n';
+	const [fn] = d.detectFromText(python, 'python');
+	const count = options => d.countBodyLines(fn, d.classifyLines(python, 'python'), { ...all, ...options });
+	assert.strictEqual(count({}), 10);
+	assert.strictEqual(count({ docstrings: false }), 6);
+	assert.strictEqual(count({ comments: false }), 9);
+	assert.strictEqual(count({ blankLines: false }), 9);
+	assert.strictEqual(count({ blankLines: false, comments: false, docstrings: false }), 4);
 });
 
 test('limit input', () => {

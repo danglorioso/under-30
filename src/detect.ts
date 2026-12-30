@@ -10,16 +10,22 @@
  *
  *              A function's length is the number of lines in its body. The
  *              signature and the lines holding the outer braces (or a closing
- *              "end") are not counted; blank lines and comments are.
+ *              "end") are not counted. Blank lines, comments and docstrings
+ *              count unless the user's settings leave them out.
  *
  **************************************************************/
 
+/** First and last lines of a body; the last precedes the first if it is empty. */
+export interface BodyRange {
+	bodyStart: number;
+	bodyEnd: number;
+}
+
 /** A detected function. Line numbers are zero-based. */
-export interface FunctionInfo {
+export interface FunctionInfo extends BodyRange {
 	name: string;
 	startLine: number;
 	endLine: number;
-	bodyLines: number;
 }
 
 export interface Position {
@@ -40,6 +46,17 @@ const CPP_LANGUAGES = new Set(['cpp', 'cuda-cpp']);
 const KEYWORD_LANGUAGES = new Set(['go', 'rust', 'php']);
 const BRACE_LANGUAGES = new Set([...JS_LANGUAGES, ...PREPROCESSOR_LANGUAGES,
 								 ...KEYWORD_LANGUAGES, 'java']);
+
+// Languages known only for their comments, used when counting lines
+const HASH_COMMENT_LANGUAGES = new Set(['ruby', 'shellscript', 'perl', 'r', 'julia', 'elixir',
+										'coffeescript', 'powershell', 'nim', 'gdscript']);
+const DASH_COMMENT_LANGUAGES = new Set(['lua', 'sql', 'haskell', 'elm', 'ada']);
+
+/** Languages without "//" comments, in which '...' is usually a string. */
+function isQuoteLanguage(languageId: string): boolean {
+	return languageId === 'python' || HASH_COMMENT_LANGUAGES.has(languageId)
+		|| DASH_COMMENT_LANGUAGES.has(languageId);
+}
 
 export function isJavaScriptLike(languageId: string): boolean {
 	return JS_LANGUAGES.has(languageId);
@@ -127,7 +144,7 @@ function endOfString(text: string, i: number, languageId: string): number | unde
 	if (char === '\'') {
 		// Outside these languages a quote is a character literal, or else a
 		// Rust lifetime or C++ digit separator, which is left alone
-		const pattern = isJs || isPython ? /'(?:[^'\\\n]|\\\r?\n|\\.)*'/y
+		const pattern = isJs || isQuoteLanguage(languageId) ? /'(?:[^'\\\n]|\\\r?\n|\\.)*'/y
 			: languageId === 'php' ? /'(?:[^'\\]|\\[^])*'/y
 			: /'(?:[^'\\\n]|\\[^'\n][^'\n]{0,10}|\\')'/y;
 		const match = matchAt(pattern, text, i);
@@ -144,26 +161,47 @@ function endOfString(text: string, i: number, languageId: string): number | unde
 	return undefined;
 }
 
-/** If a comment or preprocessor directive starts at `i`, returns its end. */
-function endOfComment(text: string, i: number, languageId: string): number | undefined {
+interface Token {
+	kind: 'string' | 'comment' | 'directive';
+	end: number;
+}
+
+/** If a comment or preprocessor directive starts at `i`, returns it. */
+function readComment(text: string, i: number, languageId: string): Token | undefined {
 	const char = text[i];
+	const restOfLine = () => i + (matchAt(/[^\n]*/y, text, i) as string).length;
+	const comment = (end: number): Token => ({ kind: 'comment', end });
+
 	if (char === '#') {
 		if (languageId === 'python' || (languageId === 'php' && text[i + 1] !== '[')) {
-			return i + (matchAt(/[^\n]*/y, text, i) as string).length;
+			return comment(restOfLine());
+		}
+		// Elsewhere "#" also has uses inside a word, such as "$#" in a shell
+		if (HASH_COMMENT_LANGUAGES.has(languageId) && /^$|\s/.test(text[i - 1] ?? '')) {
+			return comment(restOfLine());
 		}
 		const lineStart = text.lastIndexOf('\n', i - 1) + 1;
 		if (PREPROCESSOR_LANGUAGES.has(languageId) && text.slice(lineStart, i).trim() === '') {
-			return i + (matchAt(/(?:\\\r?\n|[^\n])*/y, text, i) as string).length;
+			return { kind: 'directive',
+					 end: i + (matchAt(/(?:\\\r?\n|[^\n])*/y, text, i) as string).length };
 		}
-	} else if (char === '/' && languageId !== 'python') {
-		if (text[i + 1] === '/') {
-			return i + (matchAt(/[^\n]*/y, text, i) as string).length;
-		}
-		if (text[i + 1] === '*') {
-			return endOfDelimited(text, i + 2, '*/');
-		}
+	} else if (char === '-' && DASH_COMMENT_LANGUAGES.has(languageId) && text[i + 1] === '-') {
+		return comment(languageId === 'lua' && text.startsWith('--[[', i)
+			? endOfDelimited(text, i + 4, ']]') : restOfLine());
+	} else if (char === '/' && !isQuoteLanguage(languageId)) {
+		if (text[i + 1] === '/') { return comment(restOfLine()); }
+		if (text[i + 1] === '*') { return comment(endOfDelimited(text, i + 2, '*/')); }
 	}
 	return undefined;
+}
+
+function readToken(text: string, i: number, languageId: string): Token | undefined {
+	const comment = readComment(text, i, languageId);
+	if (comment) {
+		return comment;
+	}
+	const end = endOfString(text, i, languageId);
+	return end === undefined ? undefined : { kind: 'string', end };
 }
 
 /**
@@ -176,19 +214,94 @@ export function maskSource(text: string, languageId: string): string {
 	let out = '';
 	let i = 0;
 	while (i < text.length) {
-		const comment = endOfComment(text, i, languageId);
-		const end = comment ?? endOfString(text, i, languageId);
-		if (end === undefined) {
+		const token = readToken(text, i, languageId);
+		if (!token) {
 			out += text[i++];
-		} else {
-			const [first, ...rest] = text.slice(i, end).split('\n');
-			const fill = (line: string, char: string) => line.replace(/[^\r]/g, char);
-			out += [fill(first, comment === undefined ? '"' : ' '),
-				...rest.map(line => fill(line, comment === undefined ? '\'' : ' '))].join('\n');
-			i = end;
+			continue;
 		}
+		const isString = token.kind === 'string';
+		const [first, ...rest] = text.slice(i, token.end).split('\n');
+		const fill = (line: string, char: string) => line.replace(/[^\r]/g, char);
+		out += [fill(first, isString ? '"' : ' '),
+			...rest.map(line => fill(line, isString ? '\'' : ' '))].join('\n');
+		i = token.end;
 	}
 	return out;
+}
+
+/* --------------------------- Counting lines --------------------------- */
+
+export type LineKind = 'code' | 'blank' | 'comment' | 'docstring';
+
+/** Kinds of line that count toward a function's length, besides code. */
+export interface CountOptions {
+	blankLines: boolean;
+	comments: boolean;
+	docstrings: boolean;
+}
+
+/** Marks the lines of docstrings that directly follow a Python def or class. */
+function markDocstrings(text: string, kinds: LineKind[], startsInString: boolean[]): void {
+	const lines = maskSource(text, 'python').split('\n');
+	lines.forEach((line, i) => {
+		if (startsInString[i] || !/^\s*(?:(?:async\s+)?def|class)\s/.test(line)) {
+			return;
+		}
+		let at = pythonHeaderEnd(lines, i, lines.length - 1) + 1;
+		while (at < lines.length && lines[at].trim() === '') {
+			at++;
+		}
+		if (at >= lines.length || !/^\s*[rRuU]?"+\s*$/.test(lines[at])) {
+			return;
+		}
+		do {
+			kinds[at++] = 'docstring';
+		} while (startsInString[at]);
+	});
+}
+
+/** Classifies every line. A line with both code and a comment is code. */
+export function classifyLines(text: string, languageId: string): LineKind[] {
+	const kinds: LineKind[] = ['blank'];
+	const startsInString = [false];
+	const mark = (kind: LineKind) => {
+		const last = kinds.length - 1;
+		if (kinds[last] !== 'code') { kinds[last] = kind; }
+	};
+	let i = 0;
+	while (i < text.length) {
+		const token = readToken(text, i, languageId);
+		if (token) {
+			const kind = token.kind === 'comment' ? 'comment' : 'code';
+			mark(kind);
+			for (; i < token.end; i++) {
+				if (text[i] === '\n') {
+					kinds.push(kind);
+					startsInString.push(token.kind === 'string');
+				}
+			}
+			continue;
+		}
+		if (text[i] === '\n') {
+			kinds.push('blank');
+			startsInString.push(false);
+		} else if (/\S/.test(text[i])) {
+			mark('code');
+		}
+		i++;
+	}
+	if (languageId === 'python') {
+		markDocstrings(text, kinds, startsInString);
+	}
+	return kinds;
+}
+
+/** Counts the lines in a function's body, leaving out unwanted kinds. */
+export function countBodyLines(fn: BodyRange, kinds: LineKind[], options: CountOptions): number {
+	return kinds.slice(fn.bodyStart, Math.max(fn.bodyStart, fn.bodyEnd + 1)).filter(kind =>
+		(kind !== 'blank' || options.blankLines)
+		&& (kind !== 'comment' || options.comments)
+		&& (kind !== 'docstring' || options.docstrings)).length;
 }
 
 /**
@@ -263,11 +376,11 @@ function pythonHeaderEnd(lines: string[], line: number, last: number): number {
 const PYTHON_DEF = /^\s*(?:async\s+)?def\s+(\w+)/;
 
 /**
- * Counts the body lines of a function whose full range is already known.
+ * Finds the body of a function whose full range is already known.
  * `maskedLines` are the lines of the whole masked document.
  */
-export function countBodyLines(maskedLines: string[], languageId: string,
-							   start: Position, end: Position): number {
+export function findBody(maskedLines: string[], languageId: string,
+						 start: Position, end: Position): BodyRange {
 	// Ranges may stop at the start of the following line
 	let last = Math.min(end.line, maskedLines.length - 1);
 	if (end.character === 0 && last === end.line && last > start.line) {
@@ -282,14 +395,14 @@ export function countBodyLines(maskedLines: string[], languageId: string,
 		while (def < last && !PYTHON_DEF.test(maskedLines[def])) {
 			def++;
 		}
-		return last - pythonHeaderEnd(maskedLines, def, last);
+		return { bodyStart: pythonHeaderEnd(maskedLines, def, last) + 1, bodyEnd: last };
 	}
 
 	// The body is the last outermost block: earlier ones belong to the
 	// signature (object return types, C++ member initializers)
 	let depth = 0;
 	let openLine = -1;
-	let body: number | undefined;
+	let body: BodyRange | undefined;
 	for (let i = start.line; i <= last; i++) {
 		const from = i === start.line ? start.character : 0;
 		const to = i === end.line ? end.character : maskedLines[i].length;
@@ -299,15 +412,15 @@ export function countBodyLines(maskedLines: string[], languageId: string,
 				depth++;
 			} else if (')]}'.includes(char)) {
 				depth--;
-				if (char === '}' && depth === 0) { body = i - openLine - 1; }
+				if (char === '}' && depth === 0) { body = { bodyStart: openLine + 1, bodyEnd: i - 1 }; }
 			}
 		}
 	}
 	const closing = maskedLines[last].trim();
 	if (body !== undefined && !/^end\b/.test(closing)) {
-		return Math.max(0, body);
+		return body;
 	}
-	return Math.max(0, last - start.line - (/^(end\b|\})/.test(closing) ? 1 : 0));
+	return { bodyStart: start.line + 1, bodyEnd: /^(end\b|\})/.test(closing) ? last - 1 : last };
 }
 
 /** Index of the first character outside brackets that satisfies `test`. */
@@ -393,7 +506,8 @@ function detectPython(text: string): FunctionInfo[] {
 			if (!continued[j] && lines[j].search(/\S/) <= indent) { break; }
 			end = j;
 		}
-		found.push({ name: def[1], startLine: i, endLine: end, bodyLines: end - header });
+		found.push({ name: def[1], startLine: i, endLine: end,
+					 bodyStart: header + 1, bodyEnd: end });
 	});
 	return found;
 }
@@ -571,7 +685,7 @@ function detectBraces(text: string, languageId: string): FunctionInfo[] {
 		parenDepth = block?.parenDepth ?? 0;
 		if (block?.fn) {
 			found.push({ name: block.fn.name, startLine: block.fn.offset, endLine: line,
-						 bodyLines: Math.max(0, line - block.line - 1) });
+						 bodyStart: block.line + 1, bodyEnd: line - 1 });
 		}
 	};
 
