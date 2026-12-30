@@ -4,8 +4,8 @@
 coding workflow by displaying the number of selected lines in the status bar 
 and detecting functions that exceed a specified number of lines. By default, 
 this limit is set to 30 lines but may be changed for all languages or for each one. 
-It also identifies unclosed or unmatched braces, to help your code remain clean and 
-adhere to stylistic guidelines.
+When you check a file, it also identifies unclosed or unmatched braces in many common 
+languages, to help your code remain clean and adhere to stylistic guidelines.
 
 This extension was originally developed to comply with the Tufts University CS Department's
 stylistic policy of writing functions no longer than 30 lines.
@@ -46,22 +46,22 @@ extensions follow the terminal selection live, so this count is on demand.
 contents, such as a copied image, are not restored.
 
 ### Warnings as You Type
-- Functions that exceed the limit are underlined in the editor and listed in the 
-Problems panel, and these warnings update as you edit. Use the setting 
+- The name of each function that exceeds the limit is underlined in the editor, and the 
+function is listed in the Problems panel. These warnings update as you edit. Use the setting 
 `under30.editorWarnings` to make them less prominent or turn them off. Files over
 20,000 lines are only checked when you run the command below.
 
 ### Function Length Check
 - The extension scans all functions in the current active editor and raises 
 warnings if any function exceeds the specified line limit (default is 30 lines).
-- Click the status bar item in the lower right corner to initiate the scan 
-after selecting a range of lines.
+- Select more than one line, then click the line count that appears in the status bar 
+to start the scan.
 
-  ![Click the status bar to check that the length of every function in the file does not exceed the specified limit.](https://raw.githubusercontent.com/danglorioso/under-30/main/images/exceeds-30.png)
+  ![A warning that a function exceeds the limit.](https://raw.githubusercontent.com/danglorioso/under-30/main/images/exceeds-30.png)
 
 - If no functions exceed the specified line limit, a success message is displayed.
 
-  ![Click the status bar to check that the length of every function in the file does not exceed the specified limit.](https://raw.githubusercontent.com/danglorioso/under-30/main/images/status-bar-click.gif)
+  ![Click the status bar to check the file. A success message appears if no function exceeds the limit.](https://raw.githubusercontent.com/danglorioso/under-30/main/images/status-bar-click.gif)
 
 - Alternatively, run the command "Check Function Length of All Functions in 
 This File" from the Command Palette to start the scan.
@@ -71,9 +71,9 @@ This File" from the Command Palette to start the scan.
   ![Run the command "Check Function Length of All Functions in This File" from the Command Palette.](https://raw.githubusercontent.com/danglorioso/under-30/main/images/command.gif)
 
 - Success or warning notifications are displayed in the lower right corner 
-and in the Notifications window. If functions exceed the specified line limit, the 
-warning includes the name, length, and start and end line numbers of the offending 
-functions, and a button to go to them.
+and in the Notifications window. If functions exceed the specified line limit, a 
+single warning lists the name, length, and start and end line numbers of up to five 
+functions, with a button to go to any function over the limit.
 
 - A function's length is the number of lines in its body. Blank lines, comments and
 docstrings count by default, but [settings](#extension-settings) can leave them out. 
@@ -92,9 +92,9 @@ A limit set for the workspace or for a specific language takes priority over thi
 "Set Function Length Limit for This Language".
 
 ### Error Checking for Unclosed Functions
-- In the languages with built-in detection that use curly braces (listed below), 
-the extension checks for uneven braces, alerting if any unclosed or 
-extra braces are present, which also prevent the function length check from completing.
+- When you run the function length check, the extension also looks for unclosed or 
+extra braces. If it finds any, it shows the line number and does not check function 
+lengths. This applies to C, C++, C#, Java, JavaScript, TypeScript, Go, Rust and PHP.
 
   ![Error for missing closing brace.](https://raw.githubusercontent.com/danglorioso/under-30/main/images/missing-closing-brace.png)
   
@@ -102,13 +102,12 @@ extra braces are present, which also prevent the function length check from comp
 
 ## Supported Languages
 
-Function lengths can be checked in any language whose VS Code extension lists
-functions in the Outline view. JavaScript and TypeScript work out of the box.
+**Under 30** works without any other extension for Python, C, C++, C#, Java, JavaScript, 
+TypeScript, Go, Rust and PHP. Other languages need a VS Code extension that lists 
+functions in the Outline view. Installing one also makes detection more precise for 
+most of the languages above.
 
-If no such extension is installed, **Under 30** uses its own detection for 
-Python, C, C++, C#, Java, JavaScript, TypeScript, Go, Rust and PHP. This covers 
-common code styles but is less precise. For any other language, a message 
-explains that the file could not be checked.
+If a file's language isn't supported, running the check shows a message saying so.
 
 ## Requirements
 
@@ -141,7 +140,7 @@ To set the function length limit via the command palette:
 
 Alternatively, you can set the function length limit through the settings:
 
-1. Go to `File > Preferences > Settings` (or `Code > Preferences > Settings`).
+1. Go to `File > Preferences > Settings` (or `Code > Settings > Settings` on macOS).
 2. Search for `under30.functionLengthLimit`.
 3. Enter the desired line limit for functions.
 
