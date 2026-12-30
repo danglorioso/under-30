@@ -2,6 +2,21 @@
 
 All notable changes to the "under30" extension:
 
+### [1.2.0] - 2026-12-30
+
+## Added
+- Function detection based on language symbols, which supports Python and other languages without curly braces.
+- Built-in detection for common languages when no language extension is installed.
+- Function names and body lengths in warnings.
+
+## Fixed
+- Classes, structs and other blocks are no longer reported as functions.
+- Braces in strings, characters and comments no longer cause errors.
+- Files that cannot be checked are no longer reported as having no long functions.
+- Selected line count with multiple selections, or when a selection ends at the start of a line.
+- The function length limit accepts only positive whole numbers, and its prompt shows the current limit.
+- A message now explains when workspace settings override the limit.
+
 ### [1.1.1] - 2025-01-13
 
 Updated documentation for clarity.

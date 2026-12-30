@@ -2,7 +2,7 @@
     "name": "under-30",
     "displayName": "Under 30 - Function Length Checker & Line Counter",
     "description": "Displays number of selected lines in the status bar and alerts when a detected function exceeds a specified number of lines.",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "publisher": "DanGlorioso",
     "icon": "icon.png",
     "repository": {
@@ -44,22 +44,24 @@
             "type": "object",
             "properties": {
                 "under30.functionLengthLimit": {
-                    "type": "number",
+                    "type": "integer",
+                    "minimum": 1,
                     "default": 30,
-                    "description": "The maximum number of lines a function can have before a warning is issued."
+                    "description": "The maximum number of lines a function body can have before a warning is issued."
                 }
             }
         }
     },
     "activationEvents": [
-        "onLanguage"
+        "onStartupFinished"
     ],
     "main": "./out/extension.js",
     "scripts": {
         "vscode:prepublish": "npm run compile",
         "compile": "tsc -p ./",
         "lint": "eslint \"src/**/*.ts\"",
-        "watch": "tsc -watch -p ./"
+        "watch": "tsc -watch -p ./",
+        "test": "npm run compile && node --test test/*.test.js"
     },
     "devDependencies": {
         "@types/vscode": "^1.73.0",

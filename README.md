@@ -18,10 +18,10 @@ to efficiently and comprehensively evaluate the functional formatting of your pr
 - **Real-Time Updates**: The number of selected lines is dynamically displayed in 
 the status bar whenever text is selected, regardless of the coding language or 
 document type.
-- **Accurate Function Detection**: Functions are identified by their opening curly 
-brace ("{") at the start and their closing curly brace ("}") at the end. Nested
-curly braces within the function are compatible with the automatic detection
-process.
+- **Accurate Function Detection**: Functions, methods and constructors are found
+using the same language information that powers VS Code's Outline view, so
+languages without curly braces, such as Python, are supported. See
+[Supported Languages](#supported-languages).
 - **Customizable Function Length Limit**: Users can set their own function length 
 limit through a command, allowing flexibility for different coding standards or preferences.
 - **Lightweight and Efficient**: Designed to have minimal impact on the performance
@@ -56,19 +56,36 @@ This File" from the Command Palette to start the scan.
 and in the Notifications window. If functions exceed the specified line limit, the 
 warning includes the start and end line numbers of each offending function.
 
+- A function's length is the number of lines in its body, including blank lines
+and comments. The signature and the lines containing the outer braces (or a
+closing `end`) are not counted. A nested function is checked separately and also 
+counts toward the function that contains it.
+
 ### Set Function Length Limit
 - Dynamically set the function length limit by running the command 
 "Set Function Length Limit" from the Command Palette. Any positive integer may be inputted.
+If the workspace has its own limit in its settings, that limit takes priority.
 
   ![Set the function length limit dynamically from the Command Palette.](https://raw.githubusercontent.com/danglorioso/under-30/main/images/set-limit.gif)
 
 ### Error Checking for Unclosed Functions
-- The extension checks for uneven braces, alerting if any unclosed or 
+- In the languages with built-in detection that use curly braces (listed below), 
+the extension checks for uneven braces, alerting if any unclosed or 
 extra braces are present, which also prevent the function length check from completing.
 
   ![Error for missing closing brace.](https://raw.githubusercontent.com/danglorioso/under-30/main/images/missing-closing-brace.png)
   
   ![Error for missing opening brace.](https://raw.githubusercontent.com/danglorioso/under-30/main/images/missing-opening-brace.png)
+
+## Supported Languages
+
+Function lengths can be checked in any language whose VS Code extension lists
+functions in the Outline view. JavaScript and TypeScript work out of the box.
+
+If no such extension is installed, **Under 30** uses its own detection for 
+Python, C, C++, C#, Java, JavaScript, TypeScript, Go, Rust and PHP. This covers 
+common code styles but is less precise. For any other language, a message 
+explains that the file could not be checked.
 
 ## Requirements
 
@@ -97,6 +114,12 @@ Alternatively, you can set the function length limit through the settings:
 No known issues at this time. To report a problem, please open an issue on the GitHub repository. 
 
 ## Release Notes
+
+### [1.2.0] - 2026-12-30
+
+Added support for Python and other languages without curly braces, and fixed false
+warnings for classes, structs, and braces in strings or comments. See the 
+[change log](CHANGELOG.md) for details.
 
 ### [1.1.1] - 2025-01-13
 
