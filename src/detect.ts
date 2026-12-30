@@ -612,6 +612,11 @@ export function parseLimit(value: string): number | undefined {
 	return number >= 1 && Number.isSafeInteger(number) ? number : undefined;
 }
 
+/** Number of lines in copied text; a final line break does not add a line. */
+export function countTextLines(text: string): number {
+	return text === '' ? 0 : text.replace(/\r?\n$/, '').split('\n').length;
+}
+
 /** Number of distinct lines covered by the non-empty selections. */
 export function countSelectedLines(selections: readonly { start: Position; end: Position }[]): number {
 	let total = 0;

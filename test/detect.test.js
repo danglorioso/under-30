@@ -42,6 +42,11 @@ test('C and C++ forms', () => {
 	assert.deepStrictEqual(scan('void f() {\n  auto g = [&](int a) {\n    a;\n  };\n}\n', 'cpp'), ['f:1-5:3', 'g:2-4:1']);
 });
 
+test('C++ namespaces are not functions (issue #2)', () => {
+	const text = `namespace app::inner {\nnamespace {\nvoid a() {\n${body(20)}\n}\nvoid b() {\n${body(20)}\n}\n}\n}\n`;
+	assert.deepStrictEqual(scan(text, 'cpp'), ['a:3-24:20', 'b:25-46:20']);
+});
+
 test('JavaScript and TypeScript forms', () => {
 	assert.deepStrictEqual(scan('const x = 1\nif (x) {\n}\nfunction f({ a, b }) {\n  a\n}\nconst g = async (a) => {\n  a\n}\non("x", function () {\n  1\n})\nclass A {\n  m(): { a: number } {\n    1\n  }\n}\n', 'typescript'),
 		['f:4-6:1', 'g:7-9:1', ':10-12:1', 'm:14-16:1']);
@@ -88,6 +93,12 @@ test('limit input', () => {
 	assert.strictEqual(d.parseLimit(' 45 '), 45);
 	for (const bad of ['30abc', '2.9', '0', '-5', '']) {
 		assert.strictEqual(d.parseLimit(bad), undefined, bad);
+	}
+});
+
+test('lines in copied text', () => {
+	for (const [text, n] of [['', 0], ['a', 1], ['a\n', 1], ['a\r\nb\r\n', 2], ['a\n\nb', 3]]) {
+		assert.strictEqual(d.countTextLines(text), n, JSON.stringify(text));
 	}
 });
 

@@ -2,6 +2,11 @@
 
 All notable changes to the "under30" extension:
 
+### [Unreleased]
+
+## Added
+- New command `under30.countTerminalLines` to count the lines selected in the integrated terminal.
+
 ### [1.2.0] - 2026-12-30
 
 ## Added

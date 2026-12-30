@@ -33,6 +33,13 @@ number of selected lines displayed in the status bar item at the lower right cor
   
   ![Select text across lines in the editor to display the number of selected lines in the status bar.](https://raw.githubusercontent.com/danglorioso/under-30/main/images/line-selection.gif)
 
+### Terminal Line Count
+- Select text in the integrated terminal, then right-click and choose "Count Lines 
+Selected in Terminal", or run it from the Command Palette. VS Code does not let 
+extensions follow the terminal selection live, so this count is on demand. 
+- The command briefly uses the clipboard and then restores its text. Other clipboard 
+contents, such as a copied image, are not restored.
+
 ### Function Length Check
 - The extension scans all functions in the current active editor and raise 
 warnings if any function exceeds the specified line limit (default is 30 lines).

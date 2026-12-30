@@ -24,7 +24,7 @@
 // The module 'vscode' contains the VS Code extensibility API
 import * as vscode from 'vscode';
 import {
-	FunctionInfo, countBodyLines, countSelectedLines, declaresFunction, detectFromText,
+	FunctionInfo, countBodyLines, countSelectedLines, countTextLines, declaresFunction, detectFromText,
 	findBraceError, hasFallback, maskSource, parseLimit
 } from './detect';
 
@@ -42,6 +42,10 @@ export function activate({ subscriptions }: vscode.ExtensionContext) {
 	// Declare command to set function length limit
 	subscriptions.push(vscode.commands.registerCommand('under30.setFunctionLengthLimit',
 													   setFunctionLengthLimit));
+
+	// Declare command to count the lines selected in the terminal
+	subscriptions.push(vscode.commands.registerCommand('under30.countTerminalLines',
+													   countTerminalLines));
 
 	// Create a status bar item that checks the active file when clicked
 	lineStatusBarItem = vscode.window.createStatusBarItem
@@ -214,6 +218,30 @@ async function setFunctionLengthLimit(): Promise<void> {
 		vscode.window.showWarningMessage(`Function length limit saved as ${limit} lines, but this `
 			+ `workspace's settings override it with ${effective}.`);
 	}
+}
+
+// Extensions cannot read the terminal's selection directly, so copy it and
+// then put back the text that was on the clipboard
+async function countTerminalLines(): Promise<void> {
+	const clipboard = vscode.env.clipboard;
+	const previous = await clipboard.readText();
+	const placeholder = `under30-${Date.now()}`;
+	let selected: string;
+	try {
+		// If the placeholder is still there afterwards, nothing was selected
+		await clipboard.writeText(placeholder);
+		await vscode.commands.executeCommand('workbench.action.terminal.copySelection');
+		selected = await clipboard.readText();
+	} finally {
+		await clipboard.writeText(previous);
+	}
+
+	if (selected === placeholder || selected === '') {
+		vscode.window.showInformationMessage('No text is selected in the terminal.');
+		return;
+	}
+	const n = countTextLines(selected);
+	vscode.window.showInformationMessage(`${n} ${n === 1 ? 'line' : 'lines'} selected in the terminal.`);
 }
 
 function updateStatusBarItem(): void {

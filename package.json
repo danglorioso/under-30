@@ -38,8 +38,20 @@
             {
                 "command": "under30.setFunctionLengthLimit",
                 "title": "Set Function Length Limit..."
+            },
+            {
+                "command": "under30.countTerminalLines",
+                "title": "Count Lines Selected in Terminal"
             }
         ],
+        "menus": {
+            "terminal/context": [
+                {
+                    "command": "under30.countTerminalLines",
+                    "when": "terminalTextSelected"
+                }
+            ]
+        },
         "configuration": {
             "type": "object",
             "properties": {
